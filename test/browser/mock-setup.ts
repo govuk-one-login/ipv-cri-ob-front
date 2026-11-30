@@ -72,7 +72,6 @@ export default async function mockSetup() {
       SESSION_SECRET: 'hunter2', // pragma: allowlist secret
       CSRF_SECRET: 'Tr0ub4dor&3', // pragma: allowlist secret
       STUBS_ENABLED: 'true',
-      USE_PINO_LOGGER: 'true',
       MAY_2025_REBRAND_ENABLED: 'true'
     }
   })

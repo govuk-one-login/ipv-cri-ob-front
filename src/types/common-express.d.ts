@@ -1,9 +1,8 @@
 declare module '@govuk-one-login/di-ipv-cri-common-express' {
   import type { OverloadProtectionConfig } from '@src/config/overload-protection'
   import type { DynamoDBStore } from 'connect-dynamodb'
-  import type { ErrorRequestHandler, Express, RequestHandler, Router } from 'express'
+  import type { Express, Router } from 'express'
   import type { HelmetOptions } from 'helmet'
-  import type { i18n } from 'i18next'
 
   export interface AppLogger {
     child(bindings: Record<string, unknown>): AppLogger
@@ -16,7 +15,6 @@ declare module '@govuk-one-login/di-ipv-cri-common-express' {
     info(obj: Record<string, unknown>, msg: string, ...args: unknown[]): void
     info(msg: string, ...args: unknown[]): void
     isLevelEnabled(level: string): boolean
-    request(msg: string, ...args: unknown[]): void
     warn(obj: Record<string, unknown>, msg: string, ...args: unknown[]): void
     warn(msg: string, ...args: unknown[]): void
   }
@@ -112,16 +110,7 @@ declare module '@govuk-one-login/di-ipv-cri-common-express' {
     views?: string[]
   }
 
-  /** path must start with '/'. rejects with CustomFetchHttpError on non-2xx. */
-  export type CustomFetch = (path: string, options?: CustomFetchOptions) => Promise<Response>
-
-  export interface CustomFetchOptions extends Omit<RequestInit, 'body'> {
-    body?: RequestInit['body']
-    jsonBody?: unknown // JSON-stringified into `body` with Content-Type: application/json
-    timeoutMs?: number // AbortSignal.timeout
-  }
-
-  interface BootstrapSetupResult {
+  export interface BootstrapSetupResult {
     app: Express
     /** router mounted after session, wrapped in overload protection */
     errorRouter: Router
@@ -131,39 +120,39 @@ declare module '@govuk-one-login/di-ipv-cri-common-express' {
     staticRouter: Router
   }
 
-  interface CommonExpress {
-    bootstrap: {
-      logger: { get(name: string): AppLogger }
-      setup: (options: BootstrapSetupOptions) => BootstrapSetupResult
-    }
-    lib: {
-      customFetch: {
-        CustomFetchHttpError: typeof CustomFetchHttpError
-        /** attaches a configured fetch instance to req.customFetch, using API.BASE_URL from app settings */
-        customFetchMiddleware: RequestHandler
-      }
-      errorHandling: {
-        redirectAsErrorToCallback: ErrorRequestHandler
-      }
-      headers: RequestHandler // security headers middleware
-      i18n: {
-        i18next: i18n
-        setI18n: (options: {
-          config: {
-            additionalNamespaces?: string[]
-            cookieDomain?: string
-            debug?: boolean
-            secure?: boolean
-          }
-          onInit?: (i18next: i18n) => void
-          router: Express | Router
-        }) => void
-      }
-    }
-    routes: {
-      oauth2: Router
-    }
+  /** path must start with '/'. rejects with CustomFetchHttpError on non-2xx. */
+  export type CustomFetch = (path: string, options?: CustomFetchOptions) => Promise<Response>
+
+  export interface CustomFetchOptions extends Omit<RequestInit, 'body'> {
+    body?: RequestInit['body']
+    jsonBody?: unknown // JSON-stringified into `body` with Content-Type: application/json
+    timeoutMs?: number // AbortSignal.timeout
   }
+}
+
+declare module '@govuk-one-login/di-ipv-cri-common-express/bootstrap/index.js' {
+  import type {
+    BootstrapSetupOptions,
+    BootstrapSetupResult
+  } from '@govuk-one-login/di-ipv-cri-common-express'
+
+  export const appSetup: (options: BootstrapSetupOptions) => Promise<BootstrapSetupResult>
+}
+
+declare module '@govuk-one-login/di-ipv-cri-common-express/bootstrap/middleware/request-logging.js' {
+  import type { RequestHandler } from 'express'
+
+  export const requestLoggingMiddleware: RequestHandler
+}
+
+declare module '@govuk-one-login/di-ipv-cri-common-express/lib/logger.js' {
+  import type { AppLogger } from '@govuk-one-login/di-ipv-cri-common-express'
+
+  export const getLogger: (name?: string) => AppLogger
+}
+
+declare module '@govuk-one-login/di-ipv-cri-common-express/lib/custom-fetch.js' {
+  import type { RequestHandler } from 'express'
 
   export class CustomFetchHttpError extends Error {
     body: string
@@ -172,6 +161,40 @@ declare module '@govuk-one-login/di-ipv-cri-common-express' {
     constructor(response: Response, bodyString: string)
   }
 
-  const commonExpress: CommonExpress
-  export default commonExpress
+  export const customFetchMiddleware: RequestHandler
+}
+
+declare module '@govuk-one-login/di-ipv-cri-common-express/lib/error-handling.js' {
+  import type { ErrorRequestHandler } from 'express'
+
+  export const redirectAsErrorToCallback: ErrorRequestHandler
+}
+
+declare module '@govuk-one-login/di-ipv-cri-common-express/lib/headers.js' {
+  import type { RequestHandler } from 'express'
+
+  /** security headers middleware */
+  export const setProtocolHeader: RequestHandler
+}
+
+declare module '@govuk-one-login/di-ipv-cri-common-express/lib/i18next/index.js' {
+  import type { Express, Router } from 'express'
+  import type { i18n } from 'i18next'
+
+  export const setI18n: (options: {
+    config: {
+      additionalNamespaces?: string[]
+      cookieDomain?: string
+      debug?: boolean
+      secure?: boolean
+    }
+    onInit?: (i18next: i18n) => void
+    router: Express | Router
+  }) => void
+}
+
+declare module '@govuk-one-login/di-ipv-cri-common-express/routes/oauth2/index.js' {
+  import type { Router } from 'express'
+
+  export const oauth2Router: Router
 }

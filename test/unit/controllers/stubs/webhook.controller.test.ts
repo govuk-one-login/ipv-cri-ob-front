@@ -1,11 +1,9 @@
 import type { NextFunction, Request, Response } from 'express'
 
+import { CustomFetchHttpError } from '@govuk-one-login/di-ipv-cri-common-express/lib/custom-fetch.js'
 import { describe, expect, it, vi } from 'vitest'
 
-import commonExpress from '@govuk-one-login/di-ipv-cri-common-express'
 import paths from '@src/config/paths'
-
-const { CustomFetchHttpError } = commonExpress.lib.customFetch
 
 const { mockSend } = vi.hoisted(() => ({ mockSend: vi.fn().mockResolvedValue(undefined) }))
 const { mockAddFlash } = vi.hoisted(() => ({ mockAddFlash: vi.fn() }))

@@ -30,6 +30,21 @@ const serverBuild = (): Plugin => ({
   }
 })
 
+const versionFile = (): Plugin => ({
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({
+      fileName: 'version.json',
+      source: JSON.stringify({
+        buildTime: new Date().toISOString(),
+        commit: process.env['GIT_COMMIT'] ?? 'unknown'
+      }),
+      type: 'asset'
+    })
+  },
+  name: 'version-file'
+})
+
 export default defineConfig({
   build: {
     outDir: 'dist',
@@ -61,6 +76,7 @@ export default defineConfig({
   },
   plugins: [
     serverBuild(),
+    versionFile(),
     viteStaticCopy({
       targets: [
         {

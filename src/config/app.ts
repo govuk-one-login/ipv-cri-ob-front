@@ -49,8 +49,7 @@ const AppConfigSchema = z
         SECRET: z.string().nonempty(),
         TABLE_NAME: z.string().nonempty(),
         TTL: z.number().int().positive()
-      }),
-      USE_PINO_LOGGER: z.boolean()
+      })
     }),
     STUBS: z.object({
       ENABLED: z.boolean(),
@@ -59,9 +58,6 @@ const AppConfigSchema = z
   })
   .refine((c) => !(c.STUBS.ENABLED && c.APP.DEPLOYMENT_ENV === 'production'), {
     message: 'STUBS_ENABLED cannot be true when DEPLOYMENT_ENV is production'
-  })
-  .refine((c) => c.APP.USE_PINO_LOGGER, {
-    message: 'USE_PINO_LOGGER must be true'
   })
 
 export type AppConfig = z.infer<typeof AppConfigSchema>
@@ -111,8 +107,7 @@ export const appConfig = AppConfigSchema.parse({
       SECRET: process.env['SESSION_SECRET']!,
       TABLE_NAME: process.env['SESSION_TABLE_NAME'] || 'ob-front-sessions',
       TTL: Number(process.env['SESSION_TTL']) || 7200000 // two hours in ms
-    },
-    USE_PINO_LOGGER: process.env['USE_PINO_LOGGER'] === 'true'
+    }
   },
   STUBS: {
     ENABLED: process.env['STUBS_ENABLED'] === 'true',

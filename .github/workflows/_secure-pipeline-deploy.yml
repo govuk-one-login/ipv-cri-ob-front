@@ -60,3 +60,4 @@ jobs:
           template-file: deploy/template.yml
           role-to-assume-arn: ${{ secrets.role_arn }}
           ecr-repo-name: ${{ secrets.ecr_repository }}
+          docker-build-args: GIT_COMMIT=${{ github.sha }}

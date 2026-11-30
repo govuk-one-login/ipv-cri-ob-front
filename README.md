@@ -33,7 +33,7 @@ npm ci
 
 Vite handles all static asset bundling for you so there is no additional build step.
 
-Copy the `.env.example`, some env vars are pre-configured for you (`API_BASE_URL`,`MAY_2025_REBRAND_ENABLED`, `DEPLOYMENT_ENV`, `LOG_LEVEL`, `USE_PINO_LOGGER` and
+Copy the `.env.example`, some env vars are pre-configured for you (`API_BASE_URL`,`MAY_2025_REBRAND_ENABLED`, `DEPLOYMENT_ENV`, `LOG_LEVEL` and
 `LOCAL_DYNAMO_ENDPOINT_OVERRIDE`).
 
 ```shell
@@ -139,7 +139,6 @@ Run `pre-commit install` after cloning to enable these checks.
 | `GA4_NAVIGATION_ENABLED`              | Enable GA4 navigation events. Default: `false`                                                                                          | No                           |
 | `GA4_SELECT_CONTENT_ENABLED`          | Enable GA4 select content events. Default: `false`                                                                                      | No                           |
 | `MAY_2025_REBRAND_ENABLED`            | Enable GOVUK Frontend rebrand. Default: `false`                                                                                         | No                           |
-| `USE_PINO_LOGGER`                     | Use pino JSON logger instead of hmpo-logger.                                                                                            | Yes (must be true)           |
 | `LOG_LEVEL`                           | Set the log level for pino                                                                                                              | No                           |
 | `STUBS_ENABLED`                       | Enable the banking stub. Default: `false`                                                                                               | No                           |
 | `STUBS_WEBHOOK_SIGNING_SECRET`        | Set the signing secret for webhooks sent from the banking stub. Default: `hunter2`                                                      | No                           |

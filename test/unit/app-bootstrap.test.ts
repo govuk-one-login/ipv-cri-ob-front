@@ -2,27 +2,34 @@ import type { Express } from 'express'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@govuk-one-login/di-ipv-cri-common-express', () => ({
-  default: {
-    bootstrap: {
-      setup: vi
-        .fn()
-        .mockImplementation(
-          ({ middlewareSetupFn }: { middlewareSetupFn: (app: Express) => void }) => {
-            const app = { set: vi.fn(), use: vi.fn() } as unknown as Express
-            middlewareSetupFn(app)
-            return { app, router: { use: vi.fn() } }
-          }
-        )
-    },
-    lib: {
-      customFetch: { customFetchMiddleware: vi.fn() },
-      errorHandling: { redirectAsErrorToCallback: vi.fn() },
-      headers: vi.fn(),
-      i18n: { setI18n: vi.fn() }
-    },
-    routes: { oauth2: vi.fn() }
-  }
+vi.mock('@govuk-one-login/di-ipv-cri-common-express/bootstrap/index.js', () => ({
+  appSetup: vi
+    .fn()
+    .mockImplementation(
+      async ({ middlewareSetupFn }: { middlewareSetupFn: (app: Express) => void }) => {
+        const app = { set: vi.fn(), use: vi.fn() } as unknown as Express
+        middlewareSetupFn(app)
+        return { app, router: { use: vi.fn() } }
+      }
+    )
+}))
+vi.mock(
+  '@govuk-one-login/di-ipv-cri-common-express/bootstrap/middleware/request-logging.js',
+  () => ({
+    requestLoggingMiddleware: vi.fn()
+  })
+)
+vi.mock('@govuk-one-login/di-ipv-cri-common-express/lib/custom-fetch.js', () => ({
+  customFetchMiddleware: vi.fn()
+}))
+vi.mock('@govuk-one-login/di-ipv-cri-common-express/lib/error-handling.js', () => ({
+  redirectAsErrorToCallback: vi.fn()
+}))
+vi.mock('@govuk-one-login/di-ipv-cri-common-express/lib/headers.js', () => ({
+  setProtocolHeader: vi.fn()
+}))
+vi.mock('@govuk-one-login/di-ipv-cri-common-express/lib/i18next/index.js', () => ({
+  setI18n: vi.fn()
 }))
 
 vi.mock('@govuk-one-login/frontend-ui', () => ({
@@ -67,30 +74,35 @@ describe('createApp', () => {
 
   it('sets up the vite dev server when node env is development', async () => {
     vi.stubEnv('NODE_ENV', 'development')
+    const { appSetup } =
+      await import('@govuk-one-login/di-ipv-cri-common-express/bootstrap/index.js')
     const { setupDevServer } = await import('@src/utils/dev-tooling/dev-server')
     const { createApp } = await import('@src/app-bootstrap')
     const { app } = await createApp()
 
     expect(setupDevServer).toHaveBeenCalledWith(app)
+    expect(appSetup).toHaveBeenCalledWith(
+      expect.objectContaining({ requestLogging: false, urls: { version: false } })
+    )
   })
 
   it('configures the router in the correct order', async () => {
-    const { default: commonExpress } = await import('@govuk-one-login/di-ipv-cri-common-express')
+    const { appSetup } =
+      await import('@govuk-one-login/di-ipv-cri-common-express/bootstrap/index.js')
+    const { redirectAsErrorToCallback } =
+      await import('@govuk-one-login/di-ipv-cri-common-express/lib/error-handling.js')
     const { flash, saveSessionOnRedirect } = await import('@src/middleware')
     const routes = await import('@src/config/routes')
     const { createApp } = await import('@src/app-bootstrap')
     await createApp()
 
-    const { router } = vi.mocked(commonExpress.bootstrap.setup).mock.results[0]!.value as {
+    const { router } = (await vi.mocked(appSetup).mock.results[0]!.value) as {
       router: { use: ReturnType<typeof vi.fn> }
     }
 
     expect(router.use).toHaveBeenNthCalledWith(1, saveSessionOnRedirect.middleware)
     expect(router.use).toHaveBeenNthCalledWith(2, flash.middleware)
-    expect(router.use).toHaveBeenNthCalledWith(
-      3,
-      commonExpress.lib.errorHandling.redirectAsErrorToCallback
-    )
+    expect(router.use).toHaveBeenNthCalledWith(3, redirectAsErrorToCallback)
     expect(router.use).toHaveBeenCalledTimes(3)
 
     const saveSessionCallOrder = vi.mocked(router.use).mock.invocationCallOrder[0]!
@@ -104,49 +116,51 @@ describe('createApp', () => {
   })
 
   it('registers redirectAsErrorToCallback as the final router middleware', async () => {
-    const { default: commonExpress } = await import('@govuk-one-login/di-ipv-cri-common-express')
+    const { appSetup } =
+      await import('@govuk-one-login/di-ipv-cri-common-express/bootstrap/index.js')
+    const { redirectAsErrorToCallback } =
+      await import('@govuk-one-login/di-ipv-cri-common-express/lib/error-handling.js')
     const { createApp } = await import('@src/app-bootstrap')
     await createApp()
 
-    const { router } = vi.mocked(commonExpress.bootstrap.setup).mock.results[0]!.value as {
+    const { router } = (await vi.mocked(appSetup).mock.results[0]!.value) as {
       router: { use: ReturnType<typeof vi.fn> }
     }
 
-    expect(router.use).toHaveBeenLastCalledWith(
-      commonExpress.lib.errorHandling.redirectAsErrorToCallback
-    )
+    expect(router.use).toHaveBeenLastCalledWith(redirectAsErrorToCallback)
   })
 
   it('passes the csrf secret from app config to bootstrap setup', async () => {
     vi.stubEnv('CSRF_SECRET', 'top-secret') // pragma: allowlist secret
-    const commonExpress = (await import('@govuk-one-login/di-ipv-cri-common-express')).default
+    const { appSetup } =
+      await import('@govuk-one-login/di-ipv-cri-common-express/bootstrap/index.js')
     const { createApp } = await import('@src/app-bootstrap')
     await createApp()
 
-    expect(commonExpress.bootstrap.setup).toHaveBeenCalledWith(
+    expect(appSetup).toHaveBeenCalledWith(
       expect.objectContaining({ csrf: { secret: 'top-secret' } }) // pragma: allowlist secret
     )
   })
 
   it('configures the helmet security policy', async () => {
-    const { default: commonExpress } = await import('@govuk-one-login/di-ipv-cri-common-express')
+    const { appSetup } =
+      await import('@govuk-one-login/di-ipv-cri-common-express/bootstrap/index.js')
     const { default: helmetConfig } = await import('@src/config/helmet')
     const { createApp } = await import('@src/app-bootstrap')
     await createApp()
 
-    expect(commonExpress.bootstrap.setup).toHaveBeenCalledWith(
-      expect.objectContaining({ helmet: helmetConfig })
-    )
+    expect(appSetup).toHaveBeenCalledWith(expect.objectContaining({ helmet: helmetConfig }))
   })
 
   it('enables request logging in production', async () => {
     vi.stubEnv('NODE_ENV', 'production')
-    const commonExpress = (await import('@govuk-one-login/di-ipv-cri-common-express')).default
+    const { appSetup } =
+      await import('@govuk-one-login/di-ipv-cri-common-express/bootstrap/index.js')
     const { createApp } = await import('@src/app-bootstrap')
     await createApp()
 
-    expect(commonExpress.bootstrap.setup).toHaveBeenCalledWith(
-      expect.objectContaining({ requestLogging: true })
+    expect(appSetup).toHaveBeenCalledWith(
+      expect.objectContaining({ requestLogging: true, urls: { version: '/version' } })
     )
   })
 
@@ -157,11 +171,16 @@ describe('createApp', () => {
       locals: frontendUiLocals,
       setFrontendUiTranslations
     } = await import('@govuk-one-login/frontend-ui')
-    const { default: commonExpress } = await import('@govuk-one-login/di-ipv-cri-common-express')
+    const { setI18n } =
+      await import('@govuk-one-login/di-ipv-cri-common-express/lib/i18next/index.js')
+    const { setProtocolHeader } =
+      await import('@govuk-one-login/di-ipv-cri-common-express/lib/headers.js')
+    const { customFetchMiddleware } =
+      await import('@govuk-one-login/di-ipv-cri-common-express/lib/custom-fetch.js')
     const { createApp } = await import('@src/app-bootstrap')
     const { app } = await createApp()
 
-    expect(commonExpress.lib.i18n.setI18n).toHaveBeenCalledWith(
+    expect(setI18n).toHaveBeenCalledWith(
       expect.objectContaining({
         config: expect.objectContaining({
           additionalNamespaces: expect.arrayContaining(['translation', 'errors', 'pages'])
@@ -174,7 +193,7 @@ describe('createApp', () => {
     expect(app.use).toHaveBeenNthCalledWith(2, frontendUiLocals.getGTM)
     expect(app.use).toHaveBeenNthCalledWith(3, frontendUiLocals.getLanguageToggle)
     expect(app.use).toHaveBeenNthCalledWith(4, frontendUiLocals.getDeviceIntelligence)
-    expect(app.use).toHaveBeenNthCalledWith(5, commonExpress.lib.headers)
-    expect(app.use).toHaveBeenNthCalledWith(6, commonExpress.lib.customFetch.customFetchMiddleware)
+    expect(app.use).toHaveBeenNthCalledWith(5, setProtocolHeader)
+    expect(app.use).toHaveBeenNthCalledWith(6, customFetchMiddleware)
   })
 })

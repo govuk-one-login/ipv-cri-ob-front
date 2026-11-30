@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express'
 import type { ZodSafeParseResult } from 'zod'
 
+import { CustomFetchHttpError } from '@govuk-one-login/di-ipv-cri-common-express/lib/custom-fetch.js'
 import { webhookClient } from '@src/clients/stubs/webhook.client'
 import { EcospendWebhookBuilder } from '@src/models/ecospend/webhooks/ecospend-webhook.class'
 import {
@@ -14,10 +15,7 @@ import { LOGGER } from '@src/utils/logger'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 
-import commonExpress from '@govuk-one-login/di-ipv-cri-common-express'
 import paths from '@src/config/paths'
-
-const { CustomFetchHttpError } = commonExpress.lib.customFetch
 
 interface OutcomeOption<T = never> {
   text: string
