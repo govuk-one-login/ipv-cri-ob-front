@@ -1,5 +1,5 @@
 import { EcospendWebhookBuilder } from '@src/models/ecospend/webhooks/ecospend-webhook.class'
-import { ConsentJourneyCompleteEventValue } from '@src/types/ecospend/webhooks/event-value'
+import { ConsentEventValue } from '@src/types/ecospend/webhooks/event-value'
 import { RecordType } from '@src/types/ecospend/webhooks/record-type'
 import { describe, expect, it } from 'vitest'
 
@@ -11,7 +11,7 @@ describe('EcospendWebhookBuilder', () => {
       .setConsentID('test-consent-id')
       .setEventID('test-event-id')
       .setEventTimestamp(timestamp)
-      .setEventValue(ConsentJourneyCompleteEventValue.AUTHORISED)
+      .setEventValue(ConsentEventValue.AUTHORIZED)
       .setRecordID('test-record-id')
       .setRecordType(RecordType.CONSENT)
       .build()

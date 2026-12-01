@@ -142,3 +142,4 @@ Run `pre-commit install` after cloning to enable these checks.
 | `LOG_LEVEL`                           | Set the log level for pino                                                                                                              | No                           |
 | `STUBS_ENABLED`                       | Enable the banking stub. Default: `false`                                                                                               | No                           |
 | `STUBS_WEBHOOK_SIGNING_SECRET`        | Set the signing secret for webhooks sent from the banking stub. Default: `hunter2`                                                      | No                           |
+| `STUBS_WEBHOOK_BASE_URL`              | Base URL for the public webhook API.                                                                                                    | No                           |

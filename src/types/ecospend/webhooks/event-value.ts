@@ -1,32 +1,27 @@
-export const AccountAssessmentCompleteEventValue = {
-  NOT_VALID: 'NotValid',
-  VALID: 'Valid'
-} as const
-
-export type AccountAssessmentCompleteEventValue =
-  (typeof AccountAssessmentCompleteEventValue)[keyof typeof AccountAssessmentCompleteEventValue]
-
-export const ConsentJourneyCompleteEventValue = {
-  AUTHORISED: 'Authorized',
-  CANCELLED: 'Canceled',
+export const ConsentEventValue = {
+  AUTHORIZED: 'Authorized',
+  CANCELED: 'Canceled',
   FAILED: 'Failed',
+  PROCESSED: 'Processed',
   REJECTED: 'Rejected'
 } as const
 
-export type ConsentJourneyCompleteEventValue =
-  (typeof ConsentJourneyCompleteEventValue)[keyof typeof ConsentJourneyCompleteEventValue]
+export type ConsentEventValue = (typeof ConsentEventValue)[keyof typeof ConsentEventValue]
 
-export const ConsentStatusChangeEventValue = {
-  EXPIRATION_WARNING: 'ExpirationWarning',
-  EXPIRED: 'Expired',
-  RECONFIRM_WARNING: 'ReconfirmWarning',
-  REVOKED: 'Revoked'
+export const AccountEventValue = {
+  CREATED: 'Created',
+  PROCESSED: 'Processed'
 } as const
 
-export type ConsentStatusChangeEventValue =
-  (typeof ConsentStatusChangeEventValue)[keyof typeof ConsentStatusChangeEventValue]
+export type AccountEventValue = (typeof AccountEventValue)[keyof typeof AccountEventValue]
 
-export type EventValue =
-  | AccountAssessmentCompleteEventValue
-  | ConsentJourneyCompleteEventValue
-  | ConsentStatusChangeEventValue
+export const EventValue = {
+  AUTHORIZED: 'Authorized',
+  CANCELED: 'Canceled',
+  CREATED: 'Created',
+  FAILED: 'Failed',
+  PROCESSED: 'Processed',
+  REJECTED: 'Rejected'
+} as const
+
+export type EventValue = (typeof EventValue)[keyof typeof EventValue]

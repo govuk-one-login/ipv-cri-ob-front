@@ -20,7 +20,8 @@ export default defineConfig({
           env: {
             API_BASE_URL: 'http://api.ob.cri.gov.uk:1337',
             CSRF_SECRET: 'not-a-real-csrf-secret', // pragma: allowlist secret
-            SESSION_SECRET: 'not-a-real-secret' // pragma: allowlist secret
+            SESSION_SECRET: 'not-a-real-secret', // pragma: allowlist secret
+            WEBHOOK_BASE_URL: 'http://webhook.ob.cri.gov.uk:1337'
           },
           include: ['test/unit/**/*.test.ts'],
           name: 'unit'
@@ -44,7 +45,8 @@ export default defineConfig({
             CSRF_SECRET: 'not-a-real-csrf-secret', // pragma: allowlist secret
             LOG_LEVEL: 'silent',
             NODE_ENV: 'test',
-            SESSION_SECRET: 'not-a-real-secret' // pragma: allowlist secret
+            SESSION_SECRET: 'not-a-real-secret', // pragma: allowlist secret
+            WEBHOOK_BASE_URL: 'http://webhook.ob.cri.gov.uk:1337'
           },
           globalSetup: ['test/integration/containers.ts'],
           include: ['test/integration/**/*.integration.test.ts'],
