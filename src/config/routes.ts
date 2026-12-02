@@ -1,6 +1,7 @@
 import type { Router } from 'express'
 import type { SessionData } from 'express-session'
 
+import { oauth2Router } from '@govuk-one-login/di-ipv-cri-common-express/routes/oauth2/index.js'
 import { failureSteps, steps, stubs } from '@src/controllers'
 import { detectDevice } from '@src/middleware'
 import { asyncControllerHandler } from '@src/utils/async-controller-handler'
@@ -8,7 +9,6 @@ import { walkWizard } from '@src/utils/dev-tooling/wizard-diagram'
 import { alarmBadge, LOGGER } from '@src/utils/logger'
 import { createWizard } from '@src/utils/wizard'
 
-import commonExpress from '@govuk-one-login/di-ipv-cri-common-express'
 import appConfig from '@src/config/app'
 import paths from '@src/config/paths'
 
@@ -81,7 +81,7 @@ const openBankingJourney = createWizard<SessionData>(
 
 const configure = (router: Router) => {
   if (LOGGER.isLevelEnabled('debug')) walkWizard(openBankingJourney, LOGGER)
-  router.use(paths.oauth2.index, commonExpress.routes.oauth2)
+  router.use(paths.oauth2.index, oauth2Router)
   router.get(paths.index, (_req, res) => {
     res.redirect(paths.steps.start)
   })

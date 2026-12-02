@@ -1,5 +1,10 @@
 import type { Express, Router } from 'express'
 
+import { appSetup } from '@govuk-one-login/di-ipv-cri-common-express/bootstrap/index.js'
+import { customFetchMiddleware } from '@govuk-one-login/di-ipv-cri-common-express/lib/custom-fetch.js'
+import { redirectAsErrorToCallback } from '@govuk-one-login/di-ipv-cri-common-express/lib/error-handling.js'
+import { setProtocolHeader } from '@govuk-one-login/di-ipv-cri-common-express/lib/headers.js'
+import { setI18n } from '@govuk-one-login/di-ipv-cri-common-express/lib/i18next/index.js'
 import {
   locals as frontendUiLocals,
   frontendUiMiddleware,
@@ -11,7 +16,6 @@ import { flash, saveSessionOnRedirect } from '@src/middleware'
 import { debugMenu } from '@src/utils/dev-tooling/debug-menu'
 import { setupDevServer } from '@src/utils/dev-tooling/dev-server'
 
-import commonExpress from '@govuk-one-login/di-ipv-cri-common-express'
 import appConfig from '@src/config/app'
 import helmetConfig from '@src/config/helmet'
 import overloadProtectionConfig from '@src/config/overload-protection'
@@ -22,12 +26,14 @@ import path from 'node:path'
 import * as routes from '@src/config/routes'
 
 export const createApp = async (): Promise<{ app: Express; router: Router }> => {
-  const { app, router } = commonExpress.bootstrap.setup({
+  const isDev = appConfig.APP.NODE_ENV === 'development'
+
+  const { app, router } = await appSetup({
     env: appConfig.APP.NODE_ENV,
     helmet: helmetConfig,
     middlewareSetupFn: (app: Express) => {
-      if (appConfig.APP.NODE_ENV === 'development') setupDevServer(app)
-      commonExpress.lib.i18n.setI18n({
+      if (isDev) setupDevServer(app)
+      setI18n({
         config: {
           additionalNamespaces: ['translation', 'errors', 'pages'], // 'translation' is the namespace frontend-ui provides for common components (cookie banner, progress button etc)
           cookieDomain: appConfig.APP.GTM.ANALYTICS_COOKIE_DOMAIN
@@ -41,14 +47,15 @@ export const createApp = async (): Promise<{ app: Express; router: Router }> => 
       app.use(frontendUiLocals.getDeviceIntelligence)
       if (appConfig.APP.NODE_ENV === 'production')
         frontendVitalSignsInitFromApp(app, vitalSignsConfig)
-      app.use(commonExpress.lib.headers)
-      app.use(commonExpress.lib.customFetch.customFetchMiddleware)
+      app.use(setProtocolHeader)
+      app.use(customFetchMiddleware)
     },
     overloadProtection: overloadProtectionConfig,
     publicDirs: [path.resolve(import.meta.dirname, 'public')],
-    requestLogging: appConfig.APP.NODE_ENV === 'production',
+    requestLogging: !isDev,
     session: await initSessionStore(),
     csrf: { secret: appConfig.APP.CSRF_SECRET },
+    urls: { version: isDev ? false : '/version' }, // version.json is only written by the build
     views: [path.resolve(import.meta.dirname, 'views'), debugMenu.viewsDir]
   })
 
@@ -88,7 +95,7 @@ export const createApp = async (): Promise<{ app: Express; router: Router }> => 
   router.use(saveSessionOnRedirect.middleware)
   router.use(flash.middleware)
   routes.configure(router)
-  router.use(commonExpress.lib.errorHandling.redirectAsErrorToCallback)
+  router.use(redirectAsErrorToCallback)
 
   return { app, router }
 }

@@ -490,8 +490,6 @@ Resources:
                 ]
             - Name: MAY_2025_REBRAND_ENABLED
               Value: "true"
-            - Name: USE_PINO_LOGGER
-              Value: "true"
             - Name: BIND_HOST
               Value: "0.0.0.0"
             - Name: EXTERNAL_WEBSITE_HOST

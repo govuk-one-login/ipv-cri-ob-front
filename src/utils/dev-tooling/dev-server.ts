@@ -3,7 +3,7 @@ import type { ViteDevServer } from 'vite'
 
 import { LOGGER } from '@src/utils/logger'
 
-import commonExpress from '@govuk-one-login/di-ipv-cri-common-express'
+import i18next from 'i18next'
 
 const createViteServer = async (): Promise<ViteDevServer> => {
   const { createServer } = await import('vite')
@@ -42,8 +42,8 @@ const setupDevServer = (app: Express): void => {
   const vitePromise = createViteServer().then((vite) => {
     vite.watcher.add('src/**/*.{njk,yml,json}')
     vite.watcher.on('change', async (file) => {
-      if (file.endsWith('.yml') && commonExpress.lib.i18n.i18next.isInitialized) {
-        await commonExpress.lib.i18n.i18next.reloadResources(['en', 'cy'])
+      if (file.endsWith('.yml') && i18next.isInitialized) {
+        await i18next.reloadResources(['en', 'cy'])
       }
       if (file.endsWith('.njk') || file.endsWith('.yml') || file.endsWith('.json')) {
         LOGGER.debug(`[vite] reloading: ${file}`)
