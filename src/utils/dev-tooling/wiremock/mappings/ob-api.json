@@ -152,7 +152,7 @@
       "name": "webhook sink",
       "request": {
         "method": "POST",
-        "urlPath": "/webhook"
+        "urlPath": "/webhooks"
       },
       "response": {
         "status": 202

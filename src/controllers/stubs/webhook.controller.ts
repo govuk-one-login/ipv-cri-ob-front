@@ -1,14 +1,10 @@
+import type { EventValue } from '@src/types/ecospend/webhooks/event-value'
 import type { NextFunction, Request, Response } from 'express'
 import type { ZodSafeParseResult } from 'zod'
 
-import { CustomFetchHttpError } from '@govuk-one-login/di-ipv-cri-common-express/lib/custom-fetch.js'
 import { webhookClient } from '@src/clients/stubs/webhook.client'
 import { EcospendWebhookBuilder } from '@src/models/ecospend/webhooks/ecospend-webhook.class'
-import {
-  AccountAssessmentCompleteEventValue,
-  ConsentJourneyCompleteEventValue,
-  type EventValue
-} from '@src/types/ecospend/webhooks/event-value'
+import { AccountEventValue, ConsentEventValue } from '@src/types/ecospend/webhooks/event-value'
 import { RecordType } from '@src/types/ecospend/webhooks/record-type'
 import { addFlash } from '@src/utils/flash'
 import { LOGGER } from '@src/utils/logger'
@@ -22,23 +18,24 @@ interface OutcomeOption<T = never> {
   value: T
 }
 
-const consentOutcomeText: Record<ConsentJourneyCompleteEventValue, string> = {
+const consentOutcomeText: Record<ConsentEventValue, string> = {
   Authorized: 'Authorised',
   Canceled: 'Cancelled',
   Failed: 'Failed',
+  Processed: 'Processed',
   Rejected: 'Rejected'
 }
 
-const accountAssessmentOutcomeText: Record<AccountAssessmentCompleteEventValue, string> = {
-  Valid: 'Valid',
-  NotValid: 'Not valid'
+const accountOutcomeText: Record<AccountEventValue, string> = {
+  Created: 'Created',
+  Processed: 'Processed'
 }
 
 const toOptions = <T extends string>(text: Record<T, string>): OutcomeOption<T>[] =>
   (Object.entries(text) as [T, string][]).map(([value, text]) => ({ text, value }))
 
 const consentOutcomeOptions = toOptions(consentOutcomeText)
-const accountAssessmentOutcomeOptions = toOptions(accountAssessmentOutcomeText)
+const accountOutcomeOptions = toOptions(accountOutcomeText)
 
 const withSelected = <T>(
   options: OutcomeOption<T>[],
@@ -46,48 +43,69 @@ const withSelected = <T>(
 ): ({ selected: boolean } & OutcomeOption<T>)[] =>
   options.map((o) => ({ ...o, selected: o.value === selected }))
 
+const ConsentBodySchema = z.object({
+  consent: z.enum(ConsentEventValue)
+})
+
+const AccountBodySchema = z.object({
+  account: z.enum(AccountEventValue)
+})
+
+const getOrCreateRecordId = (
+  req: Request,
+  consentId: string,
+  type: 'account' | 'consent'
+): string => {
+  const key = `${type}RecordId` as const
+  const existing = req.session.webhooksSent?.[consentId]?.[key]
+  if (existing) return existing
+
+  const newId = randomUUID()
+  req.session.webhooksSent = {
+    ...req.session.webhooksSent,
+    [consentId]: { ...req.session.webhooksSent?.[consentId], [key]: newId }
+  }
+  return newId
+}
+
 const get = (req: Request, res: Response, _next: NextFunction) => {
   const consentID = req.session.consentID!
   const sessionID = req.session.id
   const sent = req.session.webhooksSent?.[consentID] ?? {}
   res.render('pages/stubs/index.njk', {
-    accountAssessmentOutcomeOptions: withSelected(
-      accountAssessmentOutcomeOptions,
-      req.query['accountAssessment']
-    ),
+    accountOutcomeOptions: withSelected(accountOutcomeOptions, req.query['account']),
     consentID,
     consentOutcomeOptions: withSelected(consentOutcomeOptions, req.query['consent']),
-    sentAccountAssessment: sent.accountAssessment,
+    sentAccount: sent.account,
     sentConsent: sent.consent,
     sessionID
   })
 }
 
-const ConsentBodySchema = z.object({
-  consent: z.enum(ConsentJourneyCompleteEventValue)
-})
-
-const AccountAssessmentBodySchema = z.object({
-  accountAssessment: z.enum(AccountAssessmentCompleteEventValue)
-})
-
 const post = async (req: Request, res: Response, _next: NextFunction) => {
   const consentID = req.session.consentID!
 
   const consentResult = ConsentBodySchema.safeParse(req.body)
-  const accountAssessmentResult = AccountAssessmentBodySchema.safeParse(req.body)
+  const accountResult = AccountBodySchema.safeParse(req.body)
 
   let formVals: { eventValue: EventValue; recordType: RecordType } | undefined
+  let recordId: string | undefined
+
   if (consentResult.success) {
-    formVals = { eventValue: consentResult.data.consent, recordType: RecordType.CONSENT }
-  } else if (accountAssessmentResult.success) {
-    formVals = {
-      eventValue: accountAssessmentResult.data.accountAssessment,
-      recordType: RecordType.ACCOUNT_ASSESSMENT
-    }
+    const eventValue = consentResult.data.consent
+    const recordType =
+      eventValue === 'Processed' ? RecordType.CONSENT_TRANSACTION : RecordType.CONSENT
+    formVals = { eventValue, recordType }
+    recordId = getOrCreateRecordId(req, consentID, 'consent')
+  } else if (accountResult.success) {
+    const eventValue = accountResult.data.account
+    const recordType =
+      eventValue === 'Processed' ? RecordType.ACCOUNT_TRANSACTION : RecordType.ACCOUNT
+    formVals = { eventValue, recordType }
+    recordId = getOrCreateRecordId(req, consentID, 'account')
   }
 
-  if (!formVals) {
+  if (!formVals || !recordId) {
     res.redirect(paths.steps.checkDetailsHolding)
     return
   }
@@ -97,7 +115,7 @@ const post = async (req: Request, res: Response, _next: NextFunction) => {
     .setEventID(randomUUID())
     .setEventValue(formVals.eventValue)
     .setEventTimestamp(new Date())
-    .setRecordID(randomUUID())
+    .setRecordID(recordId)
     .setRecordType(formVals.recordType)
     .build()
 
@@ -112,11 +130,11 @@ const post = async (req: Request, res: Response, _next: NextFunction) => {
     type: 'info'
   })
 
-  await webhookClient(req)
+  await webhookClient()
     .send(webhook)
     .then(() => {
       storeWebhookHistoryOnSession(req, consentID, consentResult)
-      storeWebhookHistoryOnSession(req, consentID, accountAssessmentResult)
+      storeWebhookHistoryOnSession(req, consentID, accountResult)
       WEBHOOK_LOGGER.info('webhook send success')
       addFlash(req, {
         message: { header: 'Webhook send success' },
@@ -124,11 +142,10 @@ const post = async (req: Request, res: Response, _next: NextFunction) => {
       })
     })
     .catch((err: Error) => {
-      const status = err instanceof CustomFetchHttpError ? err.code : undefined
-      WEBHOOK_LOGGER.error({ status }, 'webhook send failure')
+      WEBHOOK_LOGGER.error({ err }, 'webhook send failure')
       addFlash(req, {
         message: {
-          content: status ? `HTTP ${status}` : err.message,
+          content: err.message,
           header: 'Webhook send failure'
         },
         type: 'error'
@@ -139,14 +156,14 @@ const post = async (req: Request, res: Response, _next: NextFunction) => {
   if (req.query['consent']) {
     searchParams.set('consent', req.query['consent'] as string)
   }
-  if (req.query['accountAssessment']) {
-    searchParams.set('accountAssessment', req.query['accountAssessment'] as string)
+  if (req.query['account']) {
+    searchParams.set('account', req.query['account'] as string)
   }
   if (consentResult.success) {
     searchParams.set('consent', consentResult.data.consent)
   }
-  if (accountAssessmentResult.success) {
-    searchParams.set('accountAssessment', accountAssessmentResult.data.accountAssessment)
+  if (accountResult.success) {
+    searchParams.set('account', accountResult.data.account)
   }
   res.redirect(`${paths.stubs.webhook}?${searchParams.toString()}`)
 }
@@ -155,7 +172,7 @@ const storeWebhookHistoryOnSession = (
   req: Request,
   consentID: string,
   result:
-    | ZodSafeParseResult<z.infer<typeof AccountAssessmentBodySchema>>
+    | ZodSafeParseResult<z.infer<typeof AccountBodySchema>>
     | ZodSafeParseResult<z.infer<typeof ConsentBodySchema>>
 ) => {
   if (!result.success) return
@@ -164,9 +181,9 @@ const storeWebhookHistoryOnSession = (
   if ('consent' in data) {
     webhooksSent.consent = consentOutcomeText[data.consent]
   } else {
-    webhooksSent.accountAssessment = accountAssessmentOutcomeText[data.accountAssessment]
+    webhooksSent.account = accountOutcomeText[data.account]
   }
-  req.session.webhooksSent = { [consentID]: webhooksSent }
+  req.session.webhooksSent = { ...req.session.webhooksSent, [consentID]: webhooksSent }
 }
 
 export { get, post }

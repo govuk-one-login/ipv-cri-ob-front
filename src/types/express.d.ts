@@ -18,7 +18,10 @@ interface AppSessionData {
   }[]
   isMobile?: boolean
   urlExpiresAtSeconds?: number // Epoch seconds at which the consent URL stops being valid
-  webhooksSent?: Record<string, { accountAssessment?: string; consent?: string }>
+  webhooksSent?: Record<
+    string,
+    { account?: string; accountRecordId?: string; consent?: string; consentRecordId?: string }
+  >
   wizard: Record<string, { history: string[] }>
 }
 
