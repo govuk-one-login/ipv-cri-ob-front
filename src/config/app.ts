@@ -18,8 +18,7 @@ const AppConfigSchema = z
         AUTHORIZATION: z.string().nonempty(),
         BANKS: z.string().nonempty(),
         CONSENTS: z.string().nonempty(),
-        SESSION: z.string().nonempty(),
-        WEBHOOKS: z.string().nonempty()
+        SESSION: z.string().nonempty()
       })
     }),
     APP: z.object({
@@ -73,8 +72,7 @@ export const appConfig = AppConfigSchema.parse({
       AUTHORIZATION: '/authorization',
       BANKS: '/banks',
       CONSENTS: '/consents',
-      SESSION: '/session',
-      WEBHOOKS: '/webhooks'
+      SESSION: '/session'
     }
   },
   APP: {

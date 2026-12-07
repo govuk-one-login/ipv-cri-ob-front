@@ -1,6 +1,6 @@
 export const ConsentEventValue = {
-  AUTHORIZED: 'Authorized',
-  CANCELED: 'Canceled',
+  AUTHORISED: 'Authorized',
+  CANCELLED: 'Canceled',
   FAILED: 'Failed',
   PROCESSED: 'Processed',
   REJECTED: 'Rejected'
@@ -16,8 +16,8 @@ export const AccountEventValue = {
 export type AccountEventValue = (typeof AccountEventValue)[keyof typeof AccountEventValue]
 
 export const EventValue = {
-  AUTHORIZED: 'Authorized',
-  CANCELED: 'Canceled',
+  AUTHORISED: 'Authorized',
+  CANCELLED: 'Canceled',
   CREATED: 'Created',
   FAILED: 'Failed',
   PROCESSED: 'Processed',

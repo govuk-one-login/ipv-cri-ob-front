@@ -95,8 +95,8 @@ describe('webhook stub controller', () => {
       expect(redirect).toHaveBeenCalledWith(paths.steps.checkDetailsHolding)
     })
 
-    it('reuses existing recordId when already present in session', async () => {
-      const existingRecordId = 'existing-record-id'
+    it('reuses existing recordID when already present in session', async () => {
+      const existingRecordID = 'existing-record-id'
       const req = {
         axios: vi.fn(),
         body: { consent: 'Authorized' },
@@ -104,14 +104,14 @@ describe('webhook stub controller', () => {
         session: {
           consentID: 'test-consent-id',
           webhooksSent: {
-            'test-consent-id': { consentRecordId: existingRecordId }
+            'test-consent-id': { consentRecordID: existingRecordID }
           }
         }
       } as unknown as Request
 
       await post(req, { redirect: vi.fn() } as unknown as Response, vi.fn() as NextFunction)
 
-      expect(req.session.webhooksSent?.['test-consent-id']?.consentRecordId).toBe(existingRecordId)
+      expect(req.session.webhooksSent?.['test-consent-id']?.consentRecordID).toBe(existingRecordID)
     })
 
     it.each([

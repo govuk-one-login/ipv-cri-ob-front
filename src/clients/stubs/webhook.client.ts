@@ -13,17 +13,14 @@ const webhookClient = () => ({
     const signature = createHmac('sha256', appConfig.STUBS.WEBHOOK_SIGNING_SECRET)
       .update(serialisedBody)
       .digest('hex')
-    const response = await fetch(
-      `${appConfig.STUBS.WEBHOOK_BASE_URL}${appConfig.API.PATHS.WEBHOOKS}`,
-      {
-        method: 'POST',
-        body: serialisedBody,
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Signature': signature
-        }
+    const response = await fetch(`${appConfig.STUBS.WEBHOOK_BASE_URL}/webhooks`, {
+      method: 'POST',
+      body: serialisedBody,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Signature': signature
       }
-    )
+    })
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`)
     }

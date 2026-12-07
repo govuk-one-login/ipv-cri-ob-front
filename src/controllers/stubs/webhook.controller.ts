@@ -51,19 +51,19 @@ const AccountBodySchema = z.object({
   account: z.enum(AccountEventValue)
 })
 
-const getOrCreateRecordId = (
+const getOrCreateRecordID = (
   req: Request,
-  consentId: string,
+  consentID: string,
   type: 'account' | 'consent'
 ): string => {
-  const key = `${type}RecordId` as const
-  const existing = req.session.webhooksSent?.[consentId]?.[key]
+  const key = `${type}RecordID` as const
+  const existing = req.session.webhooksSent?.[consentID]?.[key]
   if (existing) return existing
 
   const newId = randomUUID()
   req.session.webhooksSent = {
     ...req.session.webhooksSent,
-    [consentId]: { ...req.session.webhooksSent?.[consentId], [key]: newId }
+    [consentID]: { ...req.session.webhooksSent?.[consentID], [key]: newId }
   }
   return newId
 }
@@ -89,23 +89,23 @@ const post = async (req: Request, res: Response, _next: NextFunction) => {
   const accountResult = AccountBodySchema.safeParse(req.body)
 
   let formVals: { eventValue: EventValue; recordType: RecordType } | undefined
-  let recordId: string | undefined
+  let recordID: string | undefined
 
   if (consentResult.success) {
     const eventValue = consentResult.data.consent
     const recordType =
       eventValue === 'Processed' ? RecordType.CONSENT_TRANSACTION : RecordType.CONSENT
     formVals = { eventValue, recordType }
-    recordId = getOrCreateRecordId(req, consentID, 'consent')
+    recordID = getOrCreateRecordID(req, consentID, 'consent')
   } else if (accountResult.success) {
     const eventValue = accountResult.data.account
     const recordType =
       eventValue === 'Processed' ? RecordType.ACCOUNT_TRANSACTION : RecordType.ACCOUNT
     formVals = { eventValue, recordType }
-    recordId = getOrCreateRecordId(req, consentID, 'account')
+    recordID = getOrCreateRecordID(req, consentID, 'account')
   }
 
-  if (!formVals || !recordId) {
+  if (!formVals || !recordID) {
     res.redirect(paths.steps.checkDetailsHolding)
     return
   }
@@ -115,7 +115,7 @@ const post = async (req: Request, res: Response, _next: NextFunction) => {
     .setEventID(randomUUID())
     .setEventValue(formVals.eventValue)
     .setEventTimestamp(new Date())
-    .setRecordID(recordId)
+    .setRecordID(recordID)
     .setRecordType(formVals.recordType)
     .build()
 
@@ -141,11 +141,12 @@ const post = async (req: Request, res: Response, _next: NextFunction) => {
         type: 'success'
       })
     })
-    .catch((err: Error) => {
+    .catch((err: unknown) => {
+      const message = err instanceof Error ? err.message : 'Unknown webhook error'
       WEBHOOK_LOGGER.error({ err }, 'webhook send failure')
       addFlash(req, {
         message: {
-          content: err.message,
+          content: message,
           header: 'Webhook send failure'
         },
         type: 'error'

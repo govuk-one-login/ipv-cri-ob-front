@@ -11,7 +11,7 @@ describe('EcospendWebhookBuilder', () => {
       .setConsentID('test-consent-id')
       .setEventID('test-event-id')
       .setEventTimestamp(timestamp)
-      .setEventValue(ConsentEventValue.AUTHORIZED)
+      .setEventValue(ConsentEventValue.AUTHORISED)
       .setRecordID('test-record-id')
       .setRecordType(RecordType.CONSENT)
       .build()
