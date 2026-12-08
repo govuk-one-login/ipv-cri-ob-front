@@ -463,13 +463,6 @@ Resources:
           Environment:
             - Name: STUBS_ENABLED
               Value: !FindInMap [ FeatureFlagMapping, !Ref Environment, stubsEnabled ]
-            - !If
-              - StubsEnabled
-              - Name: STUBS_WEBHOOK_BASE_URL
-                Value: !Sub
-                  - "https://${APIGatewayId}.execute-api.eu-west-2.amazonaws.com/${Environment}"
-                  - APIGatewayId: !ImportValue ipv-cri-ob-api-PublicAPIGatewayID
-              - !Ref AWS::NoValue
             - Name: DEPLOYMENT_ENV
               Value: !Ref Environment
             - Name: API_BASE_URL

@@ -18,7 +18,8 @@ const AppConfigSchema = z
         AUTHORIZATION: z.string().nonempty(),
         BANKS: z.string().nonempty(),
         CONSENTS: z.string().nonempty(),
-        SESSION: z.string().nonempty()
+        SESSION: z.string().nonempty(),
+        WEBHOOKS: z.string().nonempty()
       })
     }),
     APP: z.object({
@@ -52,7 +53,6 @@ const AppConfigSchema = z
     }),
     STUBS: z.object({
       ENABLED: z.boolean(),
-      WEBHOOK_BASE_URL: z.url().optional(),
       WEBHOOK_SIGNING_SECRET: z.string().nonempty()
     })
   })
@@ -72,7 +72,8 @@ export const appConfig = AppConfigSchema.parse({
       AUTHORIZATION: '/authorization',
       BANKS: '/banks',
       CONSENTS: '/consents',
-      SESSION: '/session'
+      SESSION: '/session',
+      WEBHOOKS: '/webhooks'
     }
   },
   APP: {
@@ -110,7 +111,6 @@ export const appConfig = AppConfigSchema.parse({
   },
   STUBS: {
     ENABLED: process.env['STUBS_ENABLED'] === 'true',
-    WEBHOOK_BASE_URL: process.env['STUBS_WEBHOOK_BASE_URL'],
     WEBHOOK_SIGNING_SECRET: process.env['STUBS_WEBHOOK_SIGNING_SECRET'] || 'hunter2'
   }
 } satisfies AppConfig)
