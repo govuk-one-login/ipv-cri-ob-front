@@ -51,6 +51,10 @@ Conditions:
   UseCodeSigning: !Not
     - !Equals [ !Ref CodeSigningConfigArn, "none" ]
   UseCanaryDeployment: !Equals [ "true", "false" ] # FIXME: force false for first deployment
+  StubsEnabled: !Or
+    - !Equals [ !Ref Environment, dev ]
+    - !Equals [ !Ref Environment, build ]
+    - !Equals [ !Ref Environment, staging ]
 #  UseCanaryDeployment: !Not
 #    - !Equals [ !Ref DeploymentStrategy, "none" ]
 
@@ -61,6 +65,7 @@ Mappings:
       dynatraceSecretArn: arn:aws:secretsmanager:eu-west-2:216552277552:secret:DynatraceNonProductionVariables
       sessionStoreSecretArn: arn:aws:secretsmanager:eu-west-2:807508353778:secret:ob-fe/session-store-secret-NOhsbW # pragma: allowlist secret
       csrfSecretArn: arn:aws:secretsmanager:eu-west-2:807508353778:secret:ob-fe/csrf-secret-M7wZir # pragma: allowlist secret
+      webhookStubSigningSecretArn: arn:aws:ssm:eu-west-2:807508353778:parameter/ipv-cri-ob-api/webhook-ingest/signing-secrets/stub # pragma: allowlist secret
       fargateCPUsize: "256"
       fargateRAMsize: "512"
       minECSCount: 1
@@ -72,6 +77,7 @@ Mappings:
       dynatraceSecretArn: arn:aws:secretsmanager:eu-west-2:216552277552:secret:DynatraceNonProductionVariables
       sessionStoreSecretArn: arn:aws:secretsmanager:eu-west-2:146103651914:secret:ob-fe/session-store-secret-5utJQb # pragma: allowlist secret
       csrfSecretArn: arn:aws:secretsmanager:eu-west-2:146103651914:secret:ob-fe/csrf-secret-zaIySQ # pragma: allowlist secret
+      webhookStubSigningSecretArn: arn:aws:ssm:eu-west-2:146103651914:parameter/ipv-cri-ob-api/webhook-ingest/signing-secrets/stub # pragma: allowlist secret
       fargateCPUsize: "2048"
       fargateRAMsize: "4096"
       minECSCount: 4
@@ -83,6 +89,7 @@ Mappings:
       dynatraceSecretArn: arn:aws:secretsmanager:eu-west-2:216552277552:secret:DynatraceNonProductionVariables
       sessionStoreSecretArn: arn:aws:secretsmanager:eu-west-2:490364002485:secret:ob-fe/session-store-secret-HAlBvE # pragma: allowlist secret
       csrfSecretArn: arn:aws:secretsmanager:eu-west-2:490364002485:secret:ob-fe/csrf-secret-XHOmEK # pragma: allowlist secret
+      webhookStubSigningSecretArn: arn:aws:ssm:eu-west-2:490364002485:parameter/ipv-cri-ob-api/webhook-ingest/signing-secrets/stub # pragma: allowlist secret
       fargateCPUsize: "256"
       fargateRAMsize: "512"
       minECSCount: 2
@@ -456,6 +463,13 @@ Resources:
           Environment:
             - Name: STUBS_ENABLED
               Value: !FindInMap [ FeatureFlagMapping, !Ref Environment, stubsEnabled ]
+            - !If
+              - StubsEnabled
+              - Name: STUBS_WEBHOOK_BASE_URL
+                Value: !Sub
+                  - "https://${APIGatewayId}.execute-api.eu-west-2.amazonaws.com/${Environment}"
+                  - APIGatewayId: !ImportValue ipv-cri-ob-api-PublicAPIGatewayID
+              - !Ref AWS::NoValue
             - Name: DEPLOYMENT_ENV
               Value: !Ref Environment
             - Name: API_BASE_URL
@@ -504,6 +518,11 @@ Resources:
               ValueFrom: !FindInMap [ EnvironmentConfiguration, !Ref Environment, sessionStoreSecretArn ]
             - Name: CSRF_SECRET
               ValueFrom: !FindInMap [ EnvironmentConfiguration, !Ref Environment, csrfSecretArn ]
+            - !If
+              - StubsEnabled
+              - Name: STUBS_WEBHOOK_SIGNING_SECRET
+                ValueFrom: !FindInMap [ EnvironmentConfiguration, !Ref Environment, webhookStubSigningSecretArn ]
+              - !Ref AWS::NoValue
             - Name: DT_TENANT
               ValueFrom: !Join
                 - ""
@@ -631,6 +650,16 @@ Resources:
               - Effect: Allow
                 Action: kms:Decrypt
                 Resource: arn:aws:kms:eu-west-2:216552277552:key/*
+        - !If
+          - StubsEnabled
+          - PolicyName: GetWebhookStubSigningSecret
+            PolicyDocument:
+              Version: 2012-10-17
+              Statement:
+                - Effect: Allow
+                  Action: ssm:GetParameters
+                  Resource: !FindInMap [ EnvironmentConfiguration, !Ref Environment, webhookStubSigningSecretArn ]
+          - !Ref AWS::NoValue
       PermissionsBoundary: !If
         - UsePermissionsBoundary
         - !Ref PermissionsBoundary

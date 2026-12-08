@@ -47,13 +47,13 @@
         ],
         [
           {
-            text: "Account assessment"
+            text: "Account"
           },
           {
-            html: "<strong class='govuk-tag govuk-tag--green'>Sent</strong>" if sentAccountAssessment else "<strong class='govuk-tag govuk-tag--grey'>Not sent</strong>"
+            html: "<strong class='govuk-tag govuk-tag--green'>Sent</strong>" if sentAccount else "<strong class='govuk-tag govuk-tag--grey'>Not sent</strong>"
           },
           {
-            text: sentAccountAssessment
+            text: sentAccount
           }
         ]
       ]
@@ -79,13 +79,13 @@
         <input type="hidden" name="_csrf" value="{{ csrfToken }}"/>
         {{
           govukSelect({
-            id: "account-assessment",
-            name: "accountAssessment",
-            label: { text: "Account assessment outcome" },
-            items: accountAssessmentOutcomeOptions
+            id: "account",
+            name: "account",
+            label: { text: "Account outcome" },
+            items: accountOutcomeOptions
           })
         }}
-        {{ govukButton({ text: "Send account assessment webhook", classes: "govuk-button--secondary" }) }}
+        {{ govukButton({ text: "Send account webhook", classes: "govuk-button--secondary" }) }}
       </form>
     </div>
   </div>
