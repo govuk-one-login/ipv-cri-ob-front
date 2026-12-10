@@ -38,6 +38,9 @@
       <a href="{{ bankNotListedLink }}" class="govuk-link govuk-link--no-visited-state"
          data-module="govuk-button">{{ translate("pages.chooseBank.notListedLinkText") }}</a>
     </p>
-    <div class="govuk-button-group">{% include "includes/progress-button.njk" %}</div>
+    <div class="govuk-button-group">
+      {% set progressButtonDataLink = "/agree-share-bank-information" %}
+      {% include "includes/progress-button.njk" %}
+    </div>
   </form>
 {% endblock %}
