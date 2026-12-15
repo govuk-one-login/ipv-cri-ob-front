@@ -29,7 +29,9 @@
               "purpose": ["regression"]
             },
             {
-              "name": "unit test coverage"
+              "name": "integration",
+              "scope": "component",
+              "purpose": ["regression"]
             }
           ],
           "file": ".github/workflows/pr-check.yml",
@@ -44,6 +46,7 @@
             },
             {
               "name": "integration",
+              "scope": "component",
               "purpose": ["regression"]
             }
           ],
@@ -55,6 +58,12 @@
           "provider": "GitHub",
           "checks": [
             {
+              "name": "code quality"
+            },
+            {
+              "name": "unit test coverage"
+            },
+            {
               "name": "vulnerability detection"
             }
           ],
@@ -65,9 +74,6 @@
           "phase": "pre-merge",
           "provider": "GitHub",
           "checks": [
-            {
-              "name": "code quality"
-            },
             {
               "name": "vulnerability detection"
             }
