@@ -24,6 +24,7 @@
   {% endfor %}
   <form action="{{ nextStep }}" method="get">
     <div class="govuk-button-group">
+      {% set progressButtonDataLink = nextStep %}
       {% include "includes/progress-button.njk" %}
     </div>
   </form>
