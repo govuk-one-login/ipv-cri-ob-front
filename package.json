@@ -65,8 +65,8 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "3.1184.0",
-    "@govuk-one-login/di-ipv-cri-common-express": "19.0.2",
+    "@aws-sdk/client-dynamodb": "3.1193.0",
+    "@govuk-one-login/di-ipv-cri-common-express": "19.1.0",
     "@govuk-one-login/frontend-analytics": "4.2.4",
     "@govuk-one-login/frontend-device-intelligence": "1.2.0",
     "@govuk-one-login/frontend-ui": "5.3.11",
